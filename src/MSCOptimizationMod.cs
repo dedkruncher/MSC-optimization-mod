@@ -40,6 +40,11 @@ namespace MSCOptimizationMod
 
         private SettingsCheckBox showOverlaySetting;
         private SettingsCheckBox showMemorySetting;
+        private SettingsCheckBox gpuSaverSetting;
+        private int originalPixelLightCount;
+        private float originalShadowDistance;
+        private bool originalQualityCaptured;
+        private bool gpuSaverApplied;
 
         public override string ID
         {
@@ -77,6 +82,7 @@ namespace MSCOptimizationMod
             SetupFunction(Setup.OnLoad, OnModLoad);
             SetupFunction(Setup.Update, OnModUpdate);
             SetupFunction(Setup.OnGUI, OnModGUI);
+            SetupFunction(Setup.OnModDisabled, OnModDisabled);
         }
 
         private void ModSettings()
@@ -92,6 +98,12 @@ namespace MSCOptimizationMod
                 "showMemory",
                 "Show managed memory usage",
                 true);
+
+            gpuSaverSetting = Settings.AddCheckBox(
+                "gpuSaver",
+                "GPU saver: limit pixel lights and shadow distance (restart not required)",
+                false,
+                OnGpuSaverSettingChanged);
         }
 
         private void OnOverlaySettingChanged()
@@ -102,6 +114,8 @@ namespace MSCOptimizationMod
 
         private void OnModLoad()
         {
+            CaptureOriginalQualitySettings();
+            ApplyGpuSaverSetting();
             sampleElapsed = 0f;
             framesInSample = 0;
             frameSamples = new float[FrameSampleCapacity];
@@ -127,6 +141,56 @@ namespace MSCOptimizationMod
             overlayVisible = showOverlaySetting == null || showOverlaySetting.GetValue();
 
             ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the overlay.");
+        }
+
+        private void OnGpuSaverSettingChanged()
+        {
+            ApplyGpuSaverSetting();
+        }
+
+        private void CaptureOriginalQualitySettings()
+        {
+            if (originalQualityCaptured)
+                return;
+
+            originalPixelLightCount = QualitySettings.pixelLightCount;
+            originalShadowDistance = QualitySettings.shadowDistance;
+            originalQualityCaptured = true;
+        }
+
+        private void ApplyGpuSaverSetting()
+        {
+            if (!originalQualityCaptured || gpuSaverSetting == null)
+                return;
+
+            bool enabled = gpuSaverSetting.GetValue();
+            if (enabled)
+            {
+                // Keep one pixel light per object and halve the current shadow draw distance.
+                // Both values are restored when the option is disabled or this mod is disabled.
+                QualitySettings.pixelLightCount = Math.Min(originalPixelLightCount, 1);
+                QualitySettings.shadowDistance = originalShadowDistance * 0.5f;
+                gpuSaverApplied = true;
+            }
+            else
+            {
+                RestoreOriginalQualitySettings();
+            }
+        }
+
+        private void RestoreOriginalQualitySettings()
+        {
+            if (!originalQualityCaptured || !gpuSaverApplied)
+                return;
+
+            QualitySettings.pixelLightCount = originalPixelLightCount;
+            QualitySettings.shadowDistance = originalShadowDistance;
+            gpuSaverApplied = false;
+        }
+
+        private void OnModDisabled()
+        {
+            RestoreOriginalQualitySettings();
         }
 
         private void OnModUpdate()
