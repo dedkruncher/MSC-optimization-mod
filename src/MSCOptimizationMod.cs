@@ -63,7 +63,7 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.6.0"; }
+            get { return "0.7.0"; }
         }
 
         public override string Description
