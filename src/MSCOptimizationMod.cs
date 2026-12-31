@@ -210,7 +210,7 @@ namespace MSCOptimizationMod
             {
                 GUI.Label(
                     new Rect(x + 10f, y + 84f, OverlayWidth - 20f, 18f),
-                    "Managed memory:  + managedMemoryMb.ToString("F0") + " MB");
+                    "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
             }
         }
     }
