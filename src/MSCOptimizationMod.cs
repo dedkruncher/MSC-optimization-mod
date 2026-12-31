@@ -5,14 +5,13 @@ using UnityEngine;
 namespace MSCOptimizationMod
 {
     /// <summary>
-    /// First usable diagnostics release. Displays sampled FPS, frame time and
-    /// managed-memory usage. It deliberately does not alter game simulation.
+    /// Diagnostics overlay with configurable visibility and memory reporting.
+    /// No game simulation or rendering settings are changed by this release.
     /// </summary>
     public sealed class MSCOptimizationMod : Mod
     {
         private const float SampleIntervalSeconds = 1.0f;
-        private const float OverlayWidth = 210f;
-        private const float OverlayHeight = 76f;
+        private const float OverlayWidth = 224f;
 
         private float sampleElapsed;
         private int framesInSample;
@@ -20,6 +19,9 @@ namespace MSCOptimizationMod
         private float lastFrameMs;
         private float managedMemoryMb;
         private bool overlayVisible = true;
+
+        private SettingsCheckBox showOverlaySetting;
+        private SettingsCheckBox showMemorySetting;
 
         public override string ID
         {
@@ -38,12 +40,12 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.2.0"; }
+            get { return "0.3.0"; }
         }
 
         public override string Description
         {
-            get { return "Performance diagnostics overlay (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Configurable performance diagnostics overlay (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -53,9 +55,31 @@ namespace MSCOptimizationMod
 
         public override void ModSetup()
         {
+            SetupFunction(Setup.ModSettings, ModSettings);
             SetupFunction(Setup.OnLoad, OnModLoad);
             SetupFunction(Setup.Update, OnModUpdate);
             SetupFunction(Setup.OnGUI, OnModGUI);
+        }
+
+        private void ModSettings()
+        {
+            Settings.AddHeader("Performance Monitor");
+            showOverlaySetting = Settings.AddCheckBox(
+                "showOverlay",
+                "Show in-game performance overlay",
+                true,
+                OnOverlaySettingChanged);
+
+            showMemorySetting = Settings.AddCheckBox(
+                "showMemory",
+                "Show managed memory usage",
+                true);
+        }
+
+        private void OnOverlaySettingChanged()
+        {
+            if (showOverlaySetting != null)
+                overlayVisible = showOverlaySetting.GetValue();
         }
 
         private void OnModLoad()
@@ -65,9 +89,9 @@ namespace MSCOptimizationMod
             lastFps = 0f;
             lastFrameMs = 0f;
             managedMemoryMb = 0f;
-            overlayVisible = true;
+            overlayVisible = showOverlaySetting == null || showOverlaySetting.GetValue();
 
-            ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the performance overlay.");
+            ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the overlay.");
         }
 
         private void OnModUpdate()
@@ -98,18 +122,23 @@ namespace MSCOptimizationMod
             if (!overlayVisible)
                 return;
 
+            bool showMemory = showMemorySetting == null || showMemorySetting.GetValue();
+            float height = showMemory ? 76f : 54f;
             float x = Screen.width - OverlayWidth - 12f;
             const float y = 12f;
 
-            GUI.Box(new Rect(x, y, OverlayWidth, OverlayHeight), "MSC Optimization  |  F8");
+            GUI.Box(new Rect(x, y, OverlayWidth, height), "MSC Optimization  |  F8");
 
             GUI.Label(
                 new Rect(x + 10f, y + 24f, OverlayWidth - 20f, 18f),
                 "FPS: " + lastFps.ToString("F1") + "    Frame: " + lastFrameMs.ToString("F1") + " ms");
 
-            GUI.Label(
-                new Rect(x + 10f, y + 44f, OverlayWidth - 20f, 18f),
-                "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
+            if (showMemory)
+            {
+                GUI.Label(
+                    new Rect(x + 10f, y + 44f, OverlayWidth - 20f, 18f),
+                    "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
+            }
         }
     }
 }
