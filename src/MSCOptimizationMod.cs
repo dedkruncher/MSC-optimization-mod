@@ -30,6 +30,12 @@ namespace MSCOptimizationMod
         private int hitchesOver50Ms;
         private int lastHitchesOver33Ms;
         private int lastHitchesOver50Ms;
+        private int previousGen0Collections;
+        private int previousGen1Collections;
+        private int previousGen2Collections;
+        private int lastGen0Collections;
+        private int lastGen1Collections;
+        private int lastGen2Collections;
         private bool overlayVisible;
 
         private SettingsCheckBox showOverlaySetting;
@@ -52,12 +58,12 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.5.0"; }
+            get { return "0.6.0"; }
         }
 
         public override string Description
         {
-            get { return "Frame-time diagnostics with rolling percentiles and hitch counts (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Frame-time and garbage-collection diagnostics (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -112,6 +118,12 @@ namespace MSCOptimizationMod
             hitchesOver50Ms = 0;
             lastHitchesOver33Ms = 0;
             lastHitchesOver50Ms = 0;
+            previousGen0Collections = GC.CollectionCount(0);
+            previousGen1Collections = GC.CollectionCount(1);
+            previousGen2Collections = GC.CollectionCount(2);
+            lastGen0Collections = 0;
+            lastGen1Collections = 0;
+            lastGen2Collections = 0;
             overlayVisible = showOverlaySetting == null || showOverlaySetting.GetValue();
 
             ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the overlay.");
@@ -149,6 +161,15 @@ namespace MSCOptimizationMod
             CalculateFrameTimeDistribution();
             lastHitchesOver33Ms = hitchesOver33Ms;
             lastHitchesOver50Ms = hitchesOver50Ms;
+            int currentGen0Collections = GC.CollectionCount(0);
+            int currentGen1Collections = GC.CollectionCount(1);
+            int currentGen2Collections = GC.CollectionCount(2);
+            lastGen0Collections = currentGen0Collections - previousGen0Collections;
+            lastGen1Collections = currentGen1Collections - previousGen1Collections;
+            lastGen2Collections = currentGen2Collections - previousGen2Collections;
+            previousGen0Collections = currentGen0Collections;
+            previousGen1Collections = currentGen1Collections;
+            previousGen2Collections = currentGen2Collections;
             hitchesOver33Ms = 0;
             hitchesOver50Ms = 0;
 
@@ -185,7 +206,7 @@ namespace MSCOptimizationMod
                 return;
 
             bool showMemory = showMemorySetting == null || showMemorySetting.GetValue();
-            float height = showMemory ? 116f : 94f;
+            float height = showMemory ? 136f : 116f;
             float x = Screen.width - OverlayWidth - 12f;
             const float y = 12f;
 
@@ -206,10 +227,16 @@ namespace MSCOptimizationMod
                 "Hitches >33 ms: " + lastHitchesOver33Ms +
                 "    >50 ms: " + lastHitchesOver50Ms);
 
+            GUI.Label(
+                new Rect(x + 10f, y + 84f, OverlayWidth - 20f, 18f),
+                "GC collections/s  Gen0 " + lastGen0Collections +
+                "  Gen1 " + lastGen1Collections +
+                "  Gen2 " + lastGen2Collections);
+
             if (showMemory)
             {
                 GUI.Label(
-                    new Rect(x + 10f, y + 84f, OverlayWidth - 20f, 18f),
+                    new Rect(x + 10f, y + 104f, OverlayWidth - 20f, 18f),
                     "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
             }
         }
