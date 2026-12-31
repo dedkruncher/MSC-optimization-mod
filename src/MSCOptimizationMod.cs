@@ -43,6 +43,8 @@ namespace MSCOptimizationMod
         private SettingsCheckBox gpuSaverSetting;
         private int originalPixelLightCount;
         private float originalShadowDistance;
+        private float originalLodBias;
+        private int originalMaximumLodLevel;
         private bool originalQualityCaptured;
         private bool gpuSaverApplied;
 
@@ -68,7 +70,7 @@ namespace MSCOptimizationMod
 
         public override string Description
         {
-            get { return "Frame-time and garbage-collection diagnostics (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Optional reversible rendering optimizations plus frame-time diagnostics (F8). AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -101,7 +103,7 @@ namespace MSCOptimizationMod
 
             gpuSaverSetting = Settings.AddCheckBox(
                 "gpuSaver",
-                "GPU saver: limit pixel lights and shadow distance (restart not required)",
+                "Performance saver: reduce pixel lights, shadow distance and distant mesh detail",
                 false,
                 OnGpuSaverSettingChanged);
         }
@@ -155,6 +157,8 @@ namespace MSCOptimizationMod
 
             originalPixelLightCount = QualitySettings.pixelLightCount;
             originalShadowDistance = QualitySettings.shadowDistance;
+            originalLodBias = QualitySettings.lodBias;
+            originalMaximumLodLevel = QualitySettings.maximumLODLevel;
             originalQualityCaptured = true;
         }
 
@@ -166,10 +170,12 @@ namespace MSCOptimizationMod
             bool enabled = gpuSaverSetting.GetValue();
             if (enabled)
             {
-                // Keep one pixel light per object and halve the current shadow draw distance.
-                // Both values are restored when the option is disabled or this mod is disabled.
+                // Reduce lighting, shadow and distant mesh detail costs. Original values are restored
+                // when the option is disabled or this mod is disabled.
                 QualitySettings.pixelLightCount = Math.Min(originalPixelLightCount, 1);
                 QualitySettings.shadowDistance = originalShadowDistance * 0.5f;
+                QualitySettings.lodBias = Math.Max(0.3f, originalLodBias * 0.5f);
+                QualitySettings.maximumLODLevel = Math.Max(originalMaximumLodLevel, 1);
                 gpuSaverApplied = true;
             }
             else
@@ -185,6 +191,8 @@ namespace MSCOptimizationMod
 
             QualitySettings.pixelLightCount = originalPixelLightCount;
             QualitySettings.shadowDistance = originalShadowDistance;
+            QualitySettings.lodBias = originalLodBias;
+            QualitySettings.maximumLODLevel = originalMaximumLodLevel;
             gpuSaverApplied = false;
         }
 
