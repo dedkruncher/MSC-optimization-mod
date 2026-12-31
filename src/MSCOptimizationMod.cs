@@ -5,8 +5,7 @@ using UnityEngine;
 namespace MSCOptimizationMod
 {
     /// <summary>
-    /// Diagnostics overlay with configurable visibility and memory reporting.
-    /// No game simulation or rendering settings are changed by this release.
+    /// Diagnostics plus reversible rendering-cost reductions.
     /// </summary>
     public sealed class MSCOptimizationMod : Mod
     {
@@ -65,7 +64,7 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.7.0"; }
+            get { return "0.8.0"; }
         }
 
         public override string Description
