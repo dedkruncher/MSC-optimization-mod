@@ -18,7 +18,7 @@ These are the target versions supplied for development. Runtime compatibility st
 
 ## Current status
 
-**Diagnostics prototype (v0.3.0).** Adds an in-game overlay with sampled FPS, average frame time, and managed-memory usage. Press `F8` to show or hide the overlay. The MSCLoader settings page also provides toggles for the overlay and memory line. It does not yet alter physics, AI, rendering quality, object activation, or save data. No performance gain is claimed until measured in-game.
+**Diagnostics prototype (v0.4.0).** Adds sampled FPS, average frame time, minimum frame time, 95th-percentile frame time (P95), maximum frame time, and managed-memory usage. Frame-time distribution is calculated from a fixed-size 256-sample buffer once per sampling interval; the update loop does not allocate a new sample collection each frame. Press `F8` to show or hide the overlay. The MSCLoader settings page provides toggles for the overlay and memory line. It does not yet alter physics, AI, rendering quality, object activation, or save data. No performance gain is claimed until measured in-game.
 
 ## Requirements
 
