@@ -18,7 +18,7 @@ These are the target versions supplied for development. Runtime compatibility st
 
 ## Current status
 
-**Prototype scaffold.** The current build only initializes through the MSCLoader lifecycle and samples frame timing. It does not yet alter physics, AI, rendering, object activation, or save data. No performance gain is claimed until measured in-game.
+**Diagnostics prototype (v0.2.0).** Displays a small in-game overlay with sampled FPS, average frame time, and managed-memory usage. Press `F8` to show or hide it. It does not yet alter physics, AI, rendering, object activation, or save data. No performance gain is claimed until measured in-game.
 
 ## Requirements
 
