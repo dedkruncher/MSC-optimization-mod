@@ -11,13 +11,21 @@ namespace MSCOptimizationMod
     public sealed class MSCOptimizationMod : Mod
     {
         private const float SampleIntervalSeconds = 1.0f;
-        private const float OverlayWidth = 224f;
+        private const float OverlayWidth = 252f;
+        private const int FrameSampleCapacity = 256;
 
         private float sampleElapsed;
         private int framesInSample;
         private float lastFps;
         private float lastFrameMs;
         private float managedMemoryMb;
+        private float minFrameMs;
+        private float p95FrameMs;
+        private float maxFrameMs;
+        private readonly float[] frameSamples = new float[FrameSampleCapacity];
+        private readonly float[] sortedFrameSamples = new float[FrameSampleCapacity];
+        private int storedFrameSamples;
+        private int nextFrameSample;
         private bool overlayVisible = true;
 
         private SettingsCheckBox showOverlaySetting;
@@ -40,12 +48,12 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.3.0"; }
+            get { return "0.4.0"; }
         }
 
         public override string Description
         {
-            get { return "Configurable performance diagnostics overlay (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Frame-time diagnostics overlay with percentile and spike tracking (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -89,6 +97,11 @@ namespace MSCOptimizationMod
             lastFps = 0f;
             lastFrameMs = 0f;
             managedMemoryMb = 0f;
+            minFrameMs = 0f;
+            p95FrameMs = 0f;
+            maxFrameMs = 0f;
+            storedFrameSamples = 0;
+            nextFrameSample = 0;
             overlayVisible = showOverlaySetting == null || showOverlaySetting.GetValue();
 
             ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the overlay.");
@@ -106,15 +119,44 @@ namespace MSCOptimizationMod
             sampleElapsed += delta;
             framesInSample++;
 
+            frameSamples[nextFrameSample] = delta * 1000f;
+            nextFrameSample = (nextFrameSample + 1) % FrameSampleCapacity;
+            if (storedFrameSamples < FrameSampleCapacity)
+                storedFrameSamples++;
+
             if (sampleElapsed < SampleIntervalSeconds)
                 return;
 
             lastFps = framesInSample / sampleElapsed;
             lastFrameMs = (sampleElapsed / framesInSample) * 1000f;
             managedMemoryMb = GC.GetTotalMemory(false) / 1048576f;
+            CalculateFrameTimeDistribution();
 
             sampleElapsed = 0f;
             framesInSample = 0;
+        }
+
+        private void CalculateFrameTimeDistribution()
+        {
+            if (storedFrameSamples <= 0)
+                return;
+
+            for (int i = 0; i < storedFrameSamples; i++)
+            {
+                int sourceIndex = (nextFrameSample - storedFrameSamples + i + FrameSampleCapacity) % FrameSampleCapacity;
+                sortedFrameSamples[i] = frameSamples[sourceIndex];
+            }
+
+            Array.Sort(sortedFrameSamples, 0, storedFrameSamples);
+            minFrameMs = sortedFrameSamples[0];
+            maxFrameMs = sortedFrameSamples[storedFrameSamples - 1];
+
+            int percentileIndex = (storedFrameSamples * 95 + 99) / 100 - 1;
+            if (percentileIndex < 0)
+                percentileIndex = 0;
+            if (percentileIndex >= storedFrameSamples)
+                percentileIndex = storedFrameSamples - 1;
+            p95FrameMs = sortedFrameSamples[percentileIndex];
         }
 
         private void OnModGUI()
@@ -123,7 +165,7 @@ namespace MSCOptimizationMod
                 return;
 
             bool showMemory = showMemorySetting == null || showMemorySetting.GetValue();
-            float height = showMemory ? 76f : 54f;
+            float height = showMemory ? 96f : 74f;
             float x = Screen.width - OverlayWidth - 12f;
             const float y = 12f;
 
@@ -131,12 +173,18 @@ namespace MSCOptimizationMod
 
             GUI.Label(
                 new Rect(x + 10f, y + 24f, OverlayWidth - 20f, 18f),
-                "FPS: " + lastFps.ToString("F1") + "    Frame: " + lastFrameMs.ToString("F1") + " ms");
+                "FPS: " + lastFps.ToString("F1") + "    Avg: " + lastFrameMs.ToString("F1") + " ms");
+
+            GUI.Label(
+                new Rect(x + 10f, y + 44f, OverlayWidth - 20f, 18f),
+                "Frame ms  Min " + minFrameMs.ToString("F1") +
+                "  P95 " + p95FrameMs.ToString("F1") +
+                "  Max " + maxFrameMs.ToString("F1"));
 
             if (showMemory)
             {
                 GUI.Label(
-                    new Rect(x + 10f, y + 44f, OverlayWidth - 20f, 18f),
+                    new Rect(x + 10f, y + 64f, OverlayWidth - 20f, 18f),
                     "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
             }
         }
