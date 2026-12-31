@@ -22,8 +22,8 @@ namespace MSCOptimizationMod
         private float minFrameMs;
         private float p95FrameMs;
         private float maxFrameMs;
-        private readonly float[] frameSamples = new float[FrameSampleCapacity];
-        private readonly float[] sortedFrameSamples = new float[FrameSampleCapacity];
+        private float[] frameSamples;
+        private float[] sortedFrameSamples;
         private int storedFrameSamples;
         private int nextFrameSample;
         private bool overlayVisible = true;
@@ -94,6 +94,8 @@ namespace MSCOptimizationMod
         {
             sampleElapsed = 0f;
             framesInSample = 0;
+            frameSamples = new float[FrameSampleCapacity];
+            sortedFrameSamples = new float[FrameSampleCapacity];
             lastFps = 0f;
             lastFrameMs = 0f;
             managedMemoryMb = 0f;
