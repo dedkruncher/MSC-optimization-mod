@@ -68,7 +68,7 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.9.0"; }
+            get { return "0.9.1"; }
         }
 
         public override string Description
