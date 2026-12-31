@@ -26,7 +26,7 @@ namespace MSCOptimizationMod
         private float[] sortedFrameSamples;
         private int storedFrameSamples;
         private int nextFrameSample;
-        private bool overlayVisible = true;
+        private bool overlayVisible;
 
         private SettingsCheckBox showOverlaySetting;
         private SettingsCheckBox showMemorySetting;
