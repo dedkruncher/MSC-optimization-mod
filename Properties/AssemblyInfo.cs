@@ -9,5 +9,5 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTrademark("AI-assisted code generated with OpenAI GPT-6; contributions reviewed and disclosed.")]
 [assembly: ComVisible(false)]
 [assembly: Guid("7a4e72e8-8a23-4b10-8d5a-0c4f1f4a8b62")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.7.0.0")]
+[assembly: AssemblyFileVersion("0.7.0.0")]
