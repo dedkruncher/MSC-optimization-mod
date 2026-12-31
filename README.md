@@ -36,7 +36,7 @@ $env:MSC_MANAGED = "C:\Games\My Summer Car\mysummercar_Data\Managed"
 msbuild .\MSCOptimizationMod.csproj /p:Configuration=Release
 ```
 
-The project references game and loader DLLs in place; do not copy those DLLs into this repository or distribute them.
+The project references game and loader DLLs in place; do not copy those DLLs into this repository or distribute them. Before resolving references, MSBuild checks that `MSC_MANAGED`, `MSCLoader.dll`, and `UnityEngine.dll` are present and reports a direct error if a path is missing.
 
 Copy the resulting `MSCOptimizationMod.dll` into the MSCLoader Mods folder.
 
