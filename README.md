@@ -9,6 +9,13 @@ An experimental performance and diagnostics mod for **My Summer Car**, built for
 - Add opt-in, independently configurable optimizations.
 - Preserve gameplay, saves, and compatibility with other mods.
 
+## Target compatibility
+
+- My Summer Car build: `250908-04` (Steam build `20171487`)
+- MSCLoader: `1.4.2` (API documentation identifies assembly version `1.4.2.410`)
+
+These are the target versions supplied for development. Runtime compatibility still needs an in-game load test.
+
 ## Current status
 
 **Prototype scaffold.** The current build only initializes through the MSCLoader lifecycle and samples frame timing. It does not yet alter physics, AI, rendering, object activation, or save data. No performance gain is claimed until measured in-game.
