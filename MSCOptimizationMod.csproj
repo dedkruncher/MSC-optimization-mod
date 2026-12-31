@@ -16,6 +16,14 @@
   <PropertyGroup>
     <MSCManaged Condition="'$(MSCManaged)' == ''">$(MSC_MANAGED)</MSCManaged>
   </PropertyGroup>
+  <Target Name="ValidateMSCReferences" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(MSCManaged)' == ''"
+           Text="Set MSC_MANAGED to the My Summer Car mysummercar_Data/Managed directory." />
+    <Error Condition="!Exists('$(MSCManaged)\MSCLoader.dll')"
+           Text="MSCLoader.dll was not found in MSCManaged: $(MSCManaged)" />
+    <Error Condition="!Exists('$(MSCManaged)\UnityEngine.dll')"
+           Text="UnityEngine.dll was not found in MSCManaged: $(MSCManaged)" />
+  </Target>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
