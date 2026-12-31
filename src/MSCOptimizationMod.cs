@@ -26,6 +26,10 @@ namespace MSCOptimizationMod
         private float[] sortedFrameSamples;
         private int storedFrameSamples;
         private int nextFrameSample;
+        private int hitchesOver33Ms;
+        private int hitchesOver50Ms;
+        private int lastHitchesOver33Ms;
+        private int lastHitchesOver50Ms;
         private bool overlayVisible;
 
         private SettingsCheckBox showOverlaySetting;
@@ -48,12 +52,12 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.4.0"; }
+            get { return "0.5.0"; }
         }
 
         public override string Description
         {
-            get { return "Frame-time diagnostics overlay with percentile and spike tracking (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Frame-time diagnostics with rolling percentiles and hitch counts (F8). No gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -104,6 +108,10 @@ namespace MSCOptimizationMod
             maxFrameMs = 0f;
             storedFrameSamples = 0;
             nextFrameSample = 0;
+            hitchesOver33Ms = 0;
+            hitchesOver50Ms = 0;
+            lastHitchesOver33Ms = 0;
+            lastHitchesOver50Ms = 0;
             overlayVisible = showOverlaySetting == null || showOverlaySetting.GetValue();
 
             ModConsole.Print("[MSC Optimization] Diagnostics initialized. Press F8 to show/hide the overlay.");
@@ -121,7 +129,13 @@ namespace MSCOptimizationMod
             sampleElapsed += delta;
             framesInSample++;
 
-            frameSamples[nextFrameSample] = delta * 1000f;
+            float frameMs = delta * 1000f;
+            if (frameMs > 33.333f)
+                hitchesOver33Ms++;
+            if (frameMs > 50f)
+                hitchesOver50Ms++;
+
+            frameSamples[nextFrameSample] = frameMs;
             nextFrameSample = (nextFrameSample + 1) % FrameSampleCapacity;
             if (storedFrameSamples < FrameSampleCapacity)
                 storedFrameSamples++;
@@ -133,6 +147,10 @@ namespace MSCOptimizationMod
             lastFrameMs = (sampleElapsed / framesInSample) * 1000f;
             managedMemoryMb = GC.GetTotalMemory(false) / 1048576f;
             CalculateFrameTimeDistribution();
+            lastHitchesOver33Ms = hitchesOver33Ms;
+            lastHitchesOver50Ms = hitchesOver50Ms;
+            hitchesOver33Ms = 0;
+            hitchesOver50Ms = 0;
 
             sampleElapsed = 0f;
             framesInSample = 0;
@@ -167,7 +185,7 @@ namespace MSCOptimizationMod
                 return;
 
             bool showMemory = showMemorySetting == null || showMemorySetting.GetValue();
-            float height = showMemory ? 96f : 74f;
+            float height = showMemory ? 116f : 94f;
             float x = Screen.width - OverlayWidth - 12f;
             const float y = 12f;
 
@@ -183,11 +201,16 @@ namespace MSCOptimizationMod
                 "  P95 " + p95FrameMs.ToString("F1") +
                 "  Max " + maxFrameMs.ToString("F1"));
 
+            GUI.Label(
+                new Rect(x + 10f, y + 64f, OverlayWidth - 20f, 18f),
+                "Hitches >33 ms: " + lastHitchesOver33Ms +
+                "    >50 ms: " + lastHitchesOver50Ms);
+
             if (showMemory)
             {
                 GUI.Label(
-                    new Rect(x + 10f, y + 64f, OverlayWidth - 20f, 18f),
-                    "Managed memory: " + managedMemoryMb.ToString("F0") + " MB");
+                    new Rect(x + 10f, y + 84f, OverlayWidth - 20f, 18f),
+                    "Managed memory:  + managedMemoryMb.ToString("F0") + " MB");
             }
         }
     }
