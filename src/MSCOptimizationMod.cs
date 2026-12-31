@@ -40,6 +40,10 @@ namespace MSCOptimizationMod
         private SettingsCheckBox showOverlaySetting;
         private SettingsCheckBox showMemorySetting;
         private SettingsCheckBox gpuSaverSetting;
+        private SettingsCheckBox adaptiveQualitySetting;
+        private int adaptiveQualityLevel;
+        private int slowIntervals;
+        private int fastIntervals;
         private int originalPixelLightCount;
         private float originalShadowDistance;
         private float originalLodBias;
@@ -64,12 +68,12 @@ namespace MSCOptimizationMod
 
         public override string Version
         {
-            get { return "0.8.0"; }
+            get { return "0.9.0"; }
         }
 
         public override string Description
         {
-            get { return "Optional reversible rendering optimizations plus frame-time diagnostics (F8). AI-assisted code generated with OpenAI GPT-6."; }
+            get { return "Adaptive, reversible rendering quality and frame-time diagnostics (F8). AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
@@ -102,9 +106,15 @@ namespace MSCOptimizationMod
 
             gpuSaverSetting = Settings.AddCheckBox(
                 "gpuSaver",
-                "Performance saver: reduce pixel lights, shadow distance and distant mesh detail",
+                "Fixed performance saver: reduce pixel lights, shadow distance and distant mesh detail",
                 false,
                 OnGpuSaverSettingChanged);
+
+            adaptiveQualitySetting = Settings.AddCheckBox(
+                "adaptiveQuality",
+                "Adaptive quality: lower rendering cost when FPS stays below 27",
+                false,
+                OnAdaptiveQualitySettingChanged);
         }
 
         private void OnOverlaySettingChanged()
@@ -115,8 +125,13 @@ namespace MSCOptimizationMod
 
         private void OnModLoad()
         {
+            originalQualityCaptured = false;
+            gpuSaverApplied = false;
             CaptureOriginalQualitySettings();
-            ApplyGpuSaverSetting();
+            adaptiveQualityLevel = 0;
+            slowIntervals = 0;
+            fastIntervals = 0;
+            ApplyConfiguredQualityMode();
             sampleElapsed = 0f;
             framesInSample = 0;
             frameSamples = new float[FrameSampleCapacity];
@@ -146,6 +161,26 @@ namespace MSCOptimizationMod
 
         private void OnGpuSaverSettingChanged()
         {
+            ApplyConfiguredQualityMode();
+        }
+
+        private void OnAdaptiveQualitySettingChanged()
+        {
+            adaptiveQualityLevel = 0;
+            slowIntervals = 0;
+            fastIntervals = 0;
+            ApplyConfiguredQualityMode();
+        }
+
+        private void ApplyConfiguredQualityMode()
+        {
+            if (!originalQualityCaptured)
+                return;
+            if (adaptiveQualitySetting != null && adaptiveQualitySetting.GetValue())
+            {
+                ApplyQualityLevel(adaptiveQualityLevel);
+                return;
+            }
             ApplyGpuSaverSetting();
         }
 
@@ -165,21 +200,66 @@ namespace MSCOptimizationMod
         {
             if (!originalQualityCaptured || gpuSaverSetting == null)
                 return;
+            if (gpuSaverSetting.GetValue())
+                ApplyQualityLevel(2);
+            else
+                RestoreOriginalQualitySettings();
+        }
 
-            bool enabled = gpuSaverSetting.GetValue();
-            if (enabled)
+        private void ApplyQualityLevel(int level)
+        {
+            if (!originalQualityCaptured)
+                return;
+            if (level <= 0)
             {
-                // Reduce lighting, shadow and distant mesh detail costs. Original values are restored
-                // when the option is disabled or this mod is disabled.
-                QualitySettings.pixelLightCount = Math.Min(originalPixelLightCount, 1);
-                QualitySettings.shadowDistance = originalShadowDistance * 0.5f;
-                QualitySettings.lodBias = Math.Max(0.3f, originalLodBias * 0.5f);
-                QualitySettings.maximumLODLevel = Math.Max(originalMaximumLodLevel, 1);
-                gpuSaverApplied = true;
+                RestoreOriginalQualitySettings();
+                return;
+            }
+
+            float shadowScale = level == 1 ? 0.75f : 0.5f;
+            float lodScale = level == 1 ? 0.75f : 0.5f;
+            int maximumLod = level == 1 ? 1 : 2;
+            QualitySettings.pixelLightCount = Math.Min(originalPixelLightCount, level == 1 ? 1 : 0);
+            QualitySettings.shadowDistance = originalShadowDistance * shadowScale;
+            QualitySettings.lodBias = Math.Max(0.3f, originalLodBias * lodScale);
+            QualitySettings.maximumLODLevel = Math.Max(originalMaximumLodLevel, maximumLod);
+            gpuSaverApplied = true;
+        }
+
+        private void UpdateAdaptiveQuality()
+        {
+            if (adaptiveQualitySetting == null || !adaptiveQualitySetting.GetValue())
+                return;
+
+            if (lastFps < 27f)
+            {
+                slowIntervals++;
+                fastIntervals = 0;
+            }
+            else if (lastFps > 34f)
+            {
+                fastIntervals++;
+                slowIntervals = 0;
             }
             else
             {
-                RestoreOriginalQualitySettings();
+                slowIntervals = 0;
+                fastIntervals = 0;
+            }
+
+            if (slowIntervals >= 3 && adaptiveQualityLevel < 2)
+            {
+                adaptiveQualityLevel++;
+                slowIntervals = 0;
+                ApplyQualityLevel(adaptiveQualityLevel);
+                ModConsole.Print("[MSC Optimization] Adaptive quality lowered rendering level to " + adaptiveQualityLevel + ".");
+            }
+            else if (fastIntervals >= 8 && adaptiveQualityLevel > 0)
+            {
+                adaptiveQualityLevel--;
+                fastIntervals = 0;
+                ApplyQualityLevel(adaptiveQualityLevel);
+                ModConsole.Print("[MSC Optimization] Adaptive quality restored rendering level to " + adaptiveQualityLevel + ".");
             }
         }
 
@@ -198,6 +278,9 @@ namespace MSCOptimizationMod
         private void OnModDisabled()
         {
             RestoreOriginalQualitySettings();
+            adaptiveQualityLevel = 0;
+            slowIntervals = 0;
+            fastIntervals = 0;
         }
 
         private void OnModUpdate()
@@ -246,6 +329,7 @@ namespace MSCOptimizationMod
 
             sampleElapsed = 0f;
             framesInSample = 0;
+            UpdateAdaptiveQuality();
         }
 
         private void CalculateFrameTimeDistribution()
