@@ -5,7 +5,7 @@ An experimental performance and diagnostics mod for **My Summer Car**, built for
 ## Goals
 
 - Improve frame-time consistency and reduce avoidable work.
-- Profile CPU-side update costs before changing game behavior.
+- Profile performance before changing game behavior.
 - Add opt-in, independently configurable optimizations.
 - Preserve gameplay, saves, and compatibility with other mods.
 
@@ -18,12 +18,12 @@ These are the target versions supplied for development. Runtime compatibility st
 
 ## Current status
 
-**Diagnostics prototype (v0.2.0).** Displays a small in-game overlay with sampled FPS, average frame time, and managed-memory usage. Press `F8` to show or hide it. It does not yet alter physics, AI, rendering, object activation, or save data. No performance gain is claimed until measured in-game.
+**Diagnostics prototype (v0.3.0).** Adds an in-game overlay with sampled FPS, average frame time, and managed-memory usage. Press `F8` to show or hide the overlay. The MSCLoader settings page also provides toggles for the overlay and memory line. It does not yet alter physics, AI, rendering quality, object activation, or save data. No performance gain is claimed until measured in-game.
 
 ## Requirements
 
 - My Summer Car
-- MSCLoader 1.2+ (developed against the modern `ModSetup` lifecycle)
+- MSCLoader 1.4.2
 - .NET Framework 3.5 reference assemblies / compatible build tools
 - The game's managed assemblies
 
@@ -46,7 +46,7 @@ Performance changes will be introduced behind settings and validated separately.
 
 ## AI disclosure
 
-This project was initially scaffolded with assistance from OpenAI GPT-6. AI-assisted contributions will be disclosed in assembly metadata as requested by MSCLoader's documentation.
+This project was initially scaffolded with assistance from OpenAI GPT-6. AI-assisted contributions are disclosed in the mod description and assembly metadata.
 
 ## License
 
