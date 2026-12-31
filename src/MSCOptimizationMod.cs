@@ -39,7 +39,7 @@ namespace MSCOptimizationMod
 
         public override string Description
         {
-            get { return "Performance diagnostics prototype; no gameplay changes yet."; }
+            get { return "Performance diagnostics prototype; no gameplay changes yet. AI-assisted code generated with OpenAI GPT-6."; }
         }
 
         public override Game SupportedGames
