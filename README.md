@@ -18,7 +18,7 @@ These are the target versions supplied for development. Runtime compatibility st
 
 ## Current status
 
-**Diagnostics prototype (v0.4.0).** Adds sampled FPS, average frame time, minimum frame time, 95th-percentile frame time (P95), maximum frame time, and managed-memory usage. Frame-time distribution is calculated from a fixed-size 256-sample buffer once per sampling interval; the update loop does not allocate a new sample collection each frame. Press `F8` to show or hide the overlay. The MSCLoader settings page provides toggles for the overlay and memory line. It does not yet alter physics, AI, rendering quality, object activation, or save data. No performance gain is claimed until measured in-game.
+**Diagnostics prototype (v0.5.0).** Adds sampled FPS, average frame time, minimum frame time, 95th-percentile frame time (P95), maximum frame time, managed-memory usage, and per-second hitch counts above 33.3 ms and 50 ms. The min/P95/max distribution uses a rolling fixed-size 256-frame buffer and is sorted once per sampling interval; the update loop does not allocate a new sample collection each frame. Hitch counts are reset after each one-second sampling interval. Press `F8` to show or hide the overlay. The MSCLoader settings page provides toggles for the overlay and memory line. It does not yet alter physics, AI, rendering quality, object activation, or save data. No performance gain is claimed until measured in-game.
 
 ## Requirements
 
